@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>HE12 | تحدي الدوائر</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+    <link href='https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css' rel='stylesheet'>
+    <style>
+        :root {
+            --gold: #ffd700;
+            --dark: #050505;
+            --white: #ffffff;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Cairo', sans-serif; }
+
+        body {
+            background-color: var(--dark);
+            color: white;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+
+        /* زر العودة */
+        .back-btn {
+            position: absolute; top: 20px; right: 20px;
+            font-size: 24px; color: var(--gold); text-decoration: none;
+            z-index: 100;
+        }
+
+        /* إحصائيات اللعبة */
+        .score-container {
+            position: absolute; top: 50px; text-align: center;
+        }
+        #score { font-size: 5rem; font-weight: 900; opacity: 0.2; }
+        #best-score { color: var(--gold); font-size: 1.2rem; }
+
+        /* منطقة اللعب */
+        #game-area {
+            position: relative;
+            width: 300px;
+            height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .target-circle {
+            width: 100px; height: 100px;
+            border: 4px solid var(--white);
+            border-radius: 50%;
+            transition: 0.1s;
+        }
+
+        .expanding-circle {
+            position: absolute;
+            width: 100px; height: 100px;
+            border: 4px solid var(--gold);
+            border-radius: 50%;
+            pointer-events: none;
+        }
+
+        /* شاشة البداية والنهاية */
+        .overlay {
+            position: absolute; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.9);
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            z-index: 200; text-align: center;
+        }
+
+        .btn {
+            background: var(--gold); color: black;
+            border: none; padding: 15px 40px;
+            border-radius: 50px; font-weight: bold;
+            font-size: 1.2rem; cursor: pointer; margin-top: 20px;
+        }
+
+        .instruction { color: #888; margin-top: 10px; font-size: 0.9rem; }
+    </style>
+</head>
+<body onclick="checkClick()">
+
+    <a href="index.html" class="back-btn"><i class='bx bx-home-alt'></i></a>
+
+    <div class="score-container">
+        <div id="score">0</div>
+        <div id="best-score">أفضل نتيجة: 0</div>
+    </div>
+
+    <div id="game-area">
+        <div class="target-circle" id="target"></div>
+        <div class="expanding-circle" id="ring"></div>
+    </div>
+
+    <div id="start-overlay" class="overlay">
+        <h1 style="color: var(--gold);">HE12 Reflex</h1>
+        <p class="instruction">اضغط عندما تتطابق الدائرة الذهبية مع الدائرة البيضاء</p>
+        <button class="btn" onclick="startGame(event)">ابدأ التحدي</button>
+    </div>
+
+    <script>
+        let score = 0;
+        let bestScore = localStorage.getItem('he12-best') || 0;
+        let gameActive = false;
+        let ringSize = 300;
+        let speed = 2;
+        let animationId;
+
+        const ring = document.getElementById('ring');
+        const scoreEl = document.getElementById('score');
+        const bestScoreEl = document.getElementById('best-score');
+        const startOverlay = document.getElementById('start-overlay');
+
+        bestScoreEl.innerText = `أفضل نتيجة: ${bestScore}`;
+
+        function startGame(e) {
+            e.stopPropagation();
+            score = 0;
+            speed = 2;
+            ringSize = 300;
+            gameActive = true;
+            scoreEl.innerText = score;
+            startOverlay.style.display = 'none';
+            update();
+        }
+
+        function update() {
+            if (!gameActive) return;
+
+            ringSize -= speed;
+            if (ringSize < 50) {
+                gameOver();
+                return;
+            }
+
+            ring.style.width = ringSize + 'px';
+            ring.style.height = ringSize + 'px';
+            
+            animationId = requestAnimationFrame(update);
+        }
+
+        function checkClick() {
+            if (!gameActive) return;
+
+            // إذا كان حجم الدائرة الذهبية قريباً من حجم الدائرة البيضاء (100px)
+            if (ringSize >= 90 && ringSize <= 115) {
+                score++;
+                scoreEl.innerText = score;
+                ringSize = 300; // إعادة الدائرة للحجم الكبير
+                speed += 0.2; // زيادة السرعة تدريجياً
+                
+                // تأثير بصري بسيط
+                document.getElementById('target').style.borderColor = '#ffd700';
+                setTimeout(() => {
+                    document.getElementById('target').style.borderColor = '#ffffff';
+                }, 100);
+            } else {
+                gameOver();
+            }
+        }
+
+        function gameOver() {
+            gameActive = false;
+            cancelAnimationFrame(animationId);
+            
+            if (score > bestScore) {
+                bestScore = score;
+                localStorage.setItem('he12-best', bestScore);
+                bestScoreEl.innerText = `أفضل نتيجة: ${bestScore}`;
+            }
+
+            startOverlay.style.display = 'flex';
+            startOverlay.querySelector('h1').innerText = "هارد لك!";
+            startOverlay.querySelector('p').innerText = `نقاطك: ${score}`;
+            startOverlay.querySelector('button').innerText = "حاول مرة أخرى";
+        }
+    </script>
+</body>
+</html>
